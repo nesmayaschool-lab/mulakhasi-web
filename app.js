@@ -4,6 +4,9 @@ const STOP = new Set([
   'the','and','of','is','to','in','that','with','a','an','are','for','on','as','by','it','this'
 ].map(w => norm(w)));
 
+const MAX_SIDE = 1200;          // أقصى طول للصورة قبل القراءة
+const OCR_TIMEOUT_MS = 120000;  // حد زمني للقراءة
+
 function norm(s) {
   return s.replace(/[\u064B-\u065F\u0670]/g, '')
           .replace(/[إأآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
@@ -68,18 +71,50 @@ function status(t, isErr = false) {
   $('status').className = isErr ? 'err' : '';
 }
 
-async function runOCR(file) {
+/* تصغير الصورة وتحويلها إلى الأبيض والأسود قبل القراءة لتسريعها */
+async function prepareImage(file) {
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  await new Promise((res, rej) => {
+    img.onload = res;
+    img.onerror = rej;
+    img.src = url;
+  });
+  const scale = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+  const w = Math.round(img.naturalWidth * scale);
+  const h = Math.round(img.naturalHeight * scale);
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  ctx.filter = 'grayscale(1) contrast(1.3)';
+  ctx.drawImage(img, 0, 0, w, h);
+  URL.revokeObjectURL(url);
+  return new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.9));
+}
+
+async function runOCR(blob) {
   const lang = $('lang').value;
-  status('جارٍ تجهيز محرك القراءة...');
+  status('جارٍ تحضير محرك القراءة...');
   const worker = await Tesseract.createWorker(lang, 1, {
     logger: m => {
-      if (m.status === 'recognizing text') status(`جارٍ قراءة النص ${Math.round(m.progress * 100)}%`);
-      else status('جارٍ التحضير...');
+      if (m.status === 'recognizing text') {
+        status(`جارٍ قراءة النص ${Math.round(m.progress * 100)}%`);
+      }
     }
   });
-  const { data: { text } } = await worker.recognize(file);
-  await worker.terminate();
-  return text;
+  try {
+    await worker.setParameters({
+      tessedit_pageseg_mode: '6',
+      preserve_interword_spaces: '1'
+    });
+    const work = worker.recognize(blob).then(r => r.data.text);
+    const limit = new Promise((_, rej) =>
+      setTimeout(() => rej(new Error('timeout')), OCR_TIMEOUT_MS));
+    return await Promise.race([work, limit]);
+  } finally {
+    await worker.terminate();
+  }
 }
 
 function render(text) {
@@ -108,9 +143,7 @@ function render(text) {
   res.appendChild(h2);
   const card2 = document.createElement('div');
   card2.className = 'card';
-  if (!qa.length) {
-    card2.textContent = 'لم أجد أسئلة مناسبة في هذا النص.';
-  }
+  if (!qa.length) card2.textContent = 'لم أجد أسئلة مناسبة في هذا النص.';
   qa.forEach(item => {
     const d = document.createElement('details');
     const s = document.createElement('summary');
@@ -127,12 +160,13 @@ function render(text) {
 
 async function handle(file) {
   if (!file) return;
-  const url = URL.createObjectURL(file);
-  $('preview').src = url;
+  $('preview').src = URL.createObjectURL(file);
   $('preview').style.display = 'block';
   $('results').textContent = '';
   try {
-    const text = await runOCR(file);
+    status('جارٍ تجهيز الصورة...');
+    const blob = await prepareImage(file);
+    const text = await runOCR(blob);
     if (!text || text.trim().length < 20) {
       status('لم أستطع قراءة نص واضح. جرّب صورة أوضح ومستوية.', true);
       return;
@@ -140,7 +174,11 @@ async function handle(file) {
     status('تم. النتيجة بالأسفل.');
     render(text);
   } catch (e) {
-    status('حدث خطأ أثناء القراءة. تأكد من الاتصال في أول مرة، ثم أعد المحاولة.', true);
+    if (e && e.message === 'timeout') {
+      status('استغرقت القراءة وقتاً أطول من المتوقع. جرّب صورة أصغر أو أوضح، أو صوّر نصف الصفحة.', true);
+    } else {
+      status('حدث خطأ أثناء القراءة. تأكد من الاتصال في أول مرة، ثم أعد المحاولة.', true);
+    }
   }
 }
 
