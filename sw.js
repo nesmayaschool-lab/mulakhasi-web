@@ -1,4 +1,4 @@
-const CACHE = 'mulakhasi-v3';
+const CACHE = 'mulakhasi-v4';
 const SHELL = ['./', './index.html', './app.js', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', e => {

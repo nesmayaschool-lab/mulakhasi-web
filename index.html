@@ -8,44 +8,49 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
-  :root { color-scheme: light dark; --bg:#fafaff; --fg:#1b1b2f; --card:#ffffff; --accent:#3f51b5; --muted:#6b6b80; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#14141f; --fg:#f2f2f8; --card:#1f1f2e; --accent:#8c9eff; --muted:#a0a0b8; } }
+  :root { color-scheme: light dark; --fs: 18px; --bg:#fafaff; --fg:#1b1b2f; --card:#ffffff; --accent:#3f51b5; --muted:#5a5a70; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#14141f; --fg:#f2f2f8; --card:#1f1f2e; --accent:#8c9eff; --muted:#b0b0c8; } }
   * { box-sizing: border-box; }
   body { margin:0; font-family: system-ui, "Segoe UI", Tahoma, sans-serif; background:var(--bg); color:var(--fg);
-         padding: env(safe-area-inset-top,0) 16px env(safe-area-inset-bottom,0); }
+         font-size:var(--fs); padding: env(safe-area-inset-top,0) 16px env(safe-area-inset-bottom,0); }
   header { padding: 18px 0 6px; }
-  h1 { margin:0; font-size:26px; }
-  .sub { color:var(--muted); font-size:14px; margin-top:4px; }
+  h1 { margin:0; font-size:28px; }
+  .sub { color:var(--muted); font-size:15px; margin-top:6px; }
   .card { background:var(--card); border-radius:16px; padding:16px; margin:12px 0; box-shadow:0 1px 4px rgba(0,0,0,.08); }
-  label { font-size:14px; color:var(--muted); display:block; margin-bottom:6px; }
-  select { width:100%; padding:12px; border-radius:12px; border:1px solid #9999; background:var(--card); color:var(--fg); font-size:16px; }
+  label { font-size:15px; color:var(--muted); display:block; margin-bottom:6px; }
+  select { width:100%; padding:12px; border-radius:12px; border:1px solid #9999; background:var(--card); color:var(--fg); font-size:17px; }
   .btns { display:flex; gap:10px; margin-top:12px; }
-  .btn { flex:1; padding:14px; border:0; border-radius:14px; background:var(--accent); color:#fff; font-size:16px; font-weight:600; cursor:pointer; text-align:center; }
+  .btn { flex:1; padding:14px; border:0; border-radius:14px; background:var(--accent); color:#fff; font-size:17px; font-weight:700; cursor:pointer; text-align:center; }
   .btn.alt { background:transparent; color:var(--accent); border:2px solid var(--accent); }
   input[type=file] { display:none; }
-  #status { color:var(--muted); min-height:22px; margin:10px 0 0; font-size:15px; }
+  #status { color:var(--muted); min-height:24px; margin:12px 0 0; font-size:16px; }
   #status.err { color:#c62828; }
   #preview { width:110px; height:auto; border-radius:10px; margin-top:10px; display:none; cursor:zoom-in; border:1px solid #8884; }
-  #viewer { position:fixed; inset:0; background:rgba(0,0,0,.92); display:none; z-index:50; }
+  .zoombar { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .zoombar span { color:var(--muted); font-size:15px; }
+  .zoom { width:56px; height:44px; border-radius:12px; border:1px solid var(--accent); background:transparent; color:var(--accent); font-size:20px; font-weight:700; }
+  #viewer { position:fixed; inset:0; background:rgba(0,0,0,.94); display:none; z-index:50; }
   #viewer .wrap { position:absolute; inset:0; overflow:auto; touch-action:pinch-zoom; }
   #viewer img { width:100%; height:auto; display:block; }
-  #closeViewer { position:absolute; top:12px; left:12px; z-index:2; width:42px; height:42px; border-radius:50%; border:0; background:#fff; font-size:22px; }
-  h2 { font-size:18px; margin:18px 0 6px; }
-  ul { padding-inline-start: 20px; margin:0; } li { margin:6px 0; line-height:1.7; }
+  #closeViewer { position:absolute; top:12px; left:12px; z-index:2; width:44px; height:44px; border-radius:50%; border:0; background:#fff; font-size:24px; }
+  h2 { font-size:21px; margin:20px 0 8px; }
+  ul { padding-inline-start: 22px; margin:0; }
+  li { margin:8px 0; line-height:2.1; word-spacing:.22em; }
   .tabs { display:flex; gap:6px; margin-top:6px; }
-  .tab { flex:1; padding:10px 4px; border-radius:12px; border:1px solid var(--accent); background:transparent; color:var(--accent); font-size:13px; }
+  .tab { flex:1; padding:12px 4px; border-radius:12px; border:1px solid var(--accent); background:transparent; color:var(--accent); font-size:15px; }
   .tab.on { background:var(--accent); color:#fff; }
-  .qbox { border-top:1px solid #8884; padding:12px 0; line-height:1.8; }
-  .opt { display:block; width:100%; text-align:right; padding:10px; margin:6px 0; border-radius:10px; border:1px solid #8886; background:var(--card); color:var(--fg); font-size:15px; }
+  .qbox { border-top:1px solid #8884; padding:14px 0; line-height:2.1; word-spacing:.22em; }
+  .qbox > div:first-child { font-size:19px; }
+  .opt { display:block; width:100%; text-align:right; padding:12px; margin:8px 0; border-radius:12px; border:1px solid #8886; background:var(--card); color:var(--fg); font-size:17px; }
   .opt.ok { background:#2e7d32; color:#fff; border-color:#2e7d32; }
   .opt.no { background:#c62828; color:#fff; border-color:#c62828; }
-  .mini { background:transparent; border:1px solid var(--accent); color:var(--accent); border-radius:10px; padding:6px 10px; font-size:13px; margin-top:6px; }
-  .ill { margin-top:8px; background:#fff; border-radius:12px; padding:8px; }
+  .mini { background:transparent; border:1px solid var(--accent); color:var(--accent); border-radius:12px; padding:9px 14px; font-size:15px; margin-top:8px; }
+  .ill { margin-top:10px; background:#fff; border-radius:14px; padding:10px; }
   .ill svg { width:100%; height:auto; display:block; }
-  .tag { font-size:13px; color:var(--muted); margin-top:4px; }
-  details { margin-top:6px; } summary { cursor:pointer; color:var(--accent); font-weight:600; }
-  .ans { margin-top:6px; font-weight:600; }
-  footer { color:var(--muted); font-size:13px; text-align:center; padding:18px 0 28px; }
+  .tag { font-size:15px; color:var(--muted); margin-top:6px; }
+  details { margin-top:8px; } summary { cursor:pointer; color:var(--accent); font-weight:700; font-size:17px; }
+  .ans { margin-top:8px; font-weight:700; font-size:18px; line-height:2; }
+  footer { color:var(--muted); font-size:14px; text-align:center; padding:18px 0 28px; }
 </style>
 </head>
 <body>
@@ -59,6 +64,7 @@
   <select id="lang">
     <option value="auto">تلقائي (اكتشاف اللغة)</option>
     <option value="ara">العربية</option>
+    <option value="mix">عربية مع إنجليزية</option>
     <option value="eng">English</option>
     <option value="fra">Français</option>
     <option value="spa">Español</option>
@@ -76,6 +82,14 @@
   <input id="gallery" type="file" accept="image/*">
   <img id="preview" alt="الصفحة المصوّرة">
   <div id="status"></div>
+</div>
+
+<div class="card zoombar">
+  <span>حجم الخط</span>
+  <div>
+    <button class="zoom" id="fsDown" aria-label="تصغير الخط">A−</button>
+    <button class="zoom" id="fsUp" aria-label="تكبير الخط">A+</button>
+  </div>
 </div>
 
 <div id="results"></div>
