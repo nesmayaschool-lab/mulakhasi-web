@@ -13,7 +13,7 @@
   * { box-sizing: border-box; }
   body { margin:0; font-family: system-ui, "Segoe UI", Tahoma, sans-serif; background:var(--bg); color:var(--fg);
          padding: env(safe-area-inset-top,0) 16px env(safe-area-inset-bottom,0); }
-  header { padding: 18px 0 8px; }
+  header { padding: 18px 0 6px; }
   h1 { margin:0; font-size:26px; }
   .sub { color:var(--muted); font-size:14px; margin-top:4px; }
   .card { background:var(--card); border-radius:16px; padding:16px; margin:12px 0; box-shadow:0 1px 4px rgba(0,0,0,.08); }
@@ -23,34 +23,50 @@
   .btn { flex:1; padding:14px; border:0; border-radius:14px; background:var(--accent); color:#fff; font-size:16px; font-weight:600; cursor:pointer; text-align:center; }
   .btn.alt { background:transparent; color:var(--accent); border:2px solid var(--accent); }
   input[type=file] { display:none; }
-  #status { color:var(--muted); min-height:22px; margin:10px 0; font-size:15px; }
-  #preview { width:100%; border-radius:12px; margin-top:6px; display:none; }
-  h2 { font-size:18px; margin:14px 0 8px; }
+  #status { color:var(--muted); min-height:22px; margin:10px 0 0; font-size:15px; }
+  #status.err { color:#c62828; }
+  #preview { width:110px; height:auto; border-radius:10px; margin-top:10px; display:none; cursor:zoom-in; border:1px solid #8884; }
+  #viewer { position:fixed; inset:0; background:rgba(0,0,0,.92); display:none; z-index:50; }
+  #viewer .wrap { position:absolute; inset:0; overflow:auto; touch-action:pinch-zoom; }
+  #viewer img { width:100%; height:auto; display:block; }
+  #closeViewer { position:absolute; top:12px; left:12px; z-index:2; width:42px; height:42px; border-radius:50%; border:0; background:#fff; font-size:22px; }
+  h2 { font-size:18px; margin:18px 0 6px; }
   ul { padding-inline-start: 20px; margin:0; } li { margin:6px 0; line-height:1.7; }
-  details { border-top:1px solid #8884; padding:10px 0; }
-  summary { cursor:pointer; font-weight:600; line-height:1.6; }
-  .ans { margin-top:6px; color:var(--accent); font-weight:600; }
-  .err { color:#c62828; }
+  .tabs { display:flex; gap:6px; margin-top:6px; }
+  .tab { flex:1; padding:10px 4px; border-radius:12px; border:1px solid var(--accent); background:transparent; color:var(--accent); font-size:13px; }
+  .tab.on { background:var(--accent); color:#fff; }
+  .qbox { border-top:1px solid #8884; padding:12px 0; line-height:1.8; }
+  .opt { display:block; width:100%; text-align:right; padding:10px; margin:6px 0; border-radius:10px; border:1px solid #8886; background:var(--card); color:var(--fg); font-size:15px; }
+  .opt.ok { background:#2e7d32; color:#fff; border-color:#2e7d32; }
+  .opt.no { background:#c62828; color:#fff; border-color:#c62828; }
+  .mini { background:transparent; border:1px solid var(--accent); color:var(--accent); border-radius:10px; padding:6px 10px; font-size:13px; margin-top:6px; }
+  .ill { margin-top:8px; background:#fff; border-radius:12px; padding:8px; }
+  .ill svg { width:100%; height:auto; display:block; }
+  .tag { font-size:13px; color:var(--muted); margin-top:4px; }
+  details { margin-top:6px; } summary { cursor:pointer; color:var(--accent); font-weight:600; }
+  .ans { margin-top:6px; font-weight:600; }
   footer { color:var(--muted); font-size:13px; text-align:center; padding:18px 0 28px; }
 </style>
 </head>
 <body>
 <header>
   <h1>ملخّصاتي</h1>
-  <div class="sub">صوّر صفحة، واحصل على ملخص وأسئلة وأجوبة</div>
+  <div class="sub">صوّر صفحة، واحصل على ملخص وأسئلة متنوعة ورسوم توضيحية</div>
 </header>
 
 <div class="card">
   <label for="lang">لغة النص</label>
   <select id="lang">
-    <option value="ara+eng">العربية والإنجليزية</option>
+    <option value="auto">تلقائي (اكتشاف اللغة)</option>
+    <option value="ara">العربية</option>
     <option value="eng">English</option>
-    <option value="fra+eng">Français</option>
-    <option value="spa+eng">Español</option>
-    <option value="deu+eng">Deutsch</option>
-    <option value="tur+eng">Türkçe</option>
-    <option value="por+eng">Português</option>
-    <option value="ind+eng">Bahasa Indonesia</option>
+    <option value="fra">Français</option>
+    <option value="spa">Español</option>
+    <option value="deu">Deutsch</option>
+    <option value="tur">Türkçe</option>
+    <option value="urd">اردو</option>
+    <option value="por">Português</option>
+    <option value="ind">Bahasa Indonesia</option>
   </select>
   <div class="btns">
     <label class="btn" for="camera">صوّر صفحة</label>
@@ -58,13 +74,18 @@
   </div>
   <input id="camera" type="file" accept="image/*" capture="environment">
   <input id="gallery" type="file" accept="image/*">
-  <img id="preview" alt="">
+  <img id="preview" alt="الصفحة المصوّرة">
   <div id="status"></div>
 </div>
 
 <div id="results"></div>
 
 <footer>يعمل بدون إنترنت بعد أول تشغيل. تُحمَّل بيانات اللغة مرة واحدة عند أول استخدام لها.</footer>
+
+<div id="viewer">
+  <button id="closeViewer" aria-label="إغلاق">×</button>
+  <div class="wrap"><img id="bigimg" alt="الصفحة المكبّرة"></div>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="app.js"></script>
