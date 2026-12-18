@@ -53,7 +53,7 @@ const EMOJI_RAW = {
 };
 const EMOJI = Object.fromEntries(Object.entries(EMOJI_RAW).map(([k, v]) => [norm(k), v]));
 
-const MAX_SIDE = 1200;
+const MAX_SIDE = 2000;
 const OCR_TIMEOUT_MS = 120000;
 const DEF = /^(.{2,40}?)\s+(هو|هي|يعني|تعني|is|are|means)\s+(.{5,})$/i;
 
@@ -152,10 +152,16 @@ function buildSets(sents) {
 }
 
 /* اكتشاف الكتابة واللغة */
+const AR_WORDS = ['في','من','على','إلى','أن','التي','الذي','هذا','مع','عن','كل','هو','هي'];
+const EN_WORDS = ['the','and','of','is','to','in','that','with','are','for','this','by'];
 function scriptOf(text) {
-  const ar = (text.match(/[\u0600-\u06FF]/g) || []).length;
-  const la = (text.match(/[A-Za-z]/g) || []).length;
-  return ar >= la ? 'ara' : 'latin';
+  const w = (text.toLowerCase().match(/\p{L}+/gu) || []);
+  const ar = w.filter(x => AR_WORDS.includes(x)).length;
+  const en = w.filter(x => EN_WORDS.includes(x)).length;
+  if (ar !== en) return ar > en ? 'ara' : 'latin';
+  const a = (text.match(/[\u0600-\u06FF]/g) || []).length;
+  const l = (text.match(/[A-Za-z]/g) || []).length;
+  return a >= l ? 'ara' : 'latin';
 }
 function detectLatinLang(text) {
   const words = (text.toLowerCase().match(/\p{L}+/gu) || []);
@@ -333,7 +339,7 @@ async function prepareImage(file) {
   const canvas = document.createElement('canvas');
   canvas.width = w; canvas.height = h;
   const ctx = canvas.getContext('2d');
-  ctx.filter = 'grayscale(1) contrast(1.3)';
+  ctx.filter = 'grayscale(1)';
   ctx.drawImage(img, 0, 0, w, h);
   URL.revokeObjectURL(url);
   return new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.9));
